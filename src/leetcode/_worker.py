@@ -10,6 +10,7 @@ import sys
 
 
 def main() -> None:
+    sys.dont_write_bytecode = True  # keep __pycache__ out of ~/leetcode/problems
     payload = json.load(sys.stdin)
     reply = sys.stdout
     sys.stdout = sys.stderr  # user print() goes to stderr, not into the reply
