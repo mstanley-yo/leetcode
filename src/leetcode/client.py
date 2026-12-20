@@ -1,3 +1,4 @@
+import http.client
 import json
 import urllib.request
 from typing import Any
@@ -50,11 +51,23 @@ class LeetCodeClient:
         meta = json.loads(q["metaData"])
         if "classname" in meta or "methods" in meta:
             raise LeetCodeError("design-class problems are not supported yet")
-        stub = next(
-            (s["code"] for s in q["codeSnippets"] if s["langSlug"] == "python3"), None
-        )
+
+        is_table = bool(meta.get("database"))
+        if is_table:
+            param_kinds, return_kind = ("tables",), "table"
+            table_setup = tuple(meta.get("pythondata") or ())
+            if not table_setup:
+                raise LeetCodeError(f"{slug} is a table problem with no pythondata")
+            lang = "pythondata"
+        else:
+            param_kinds = tuple(_kind(p["type"]) for p in meta["params"])
+            return_kind = _kind(meta["return"]["type"])
+            table_setup = ()
+            lang = "python3"
+
+        stub = next((s["code"] for s in q["codeSnippets"] if s["langSlug"] == lang), None)
         if stub is None:
-            raise LeetCodeError(f"{slug} has no python3 snippet")
+            raise LeetCodeError(f"{slug} has no {lang} snippet")
 
         content = q["content"] or ""
         return Problem(
@@ -64,11 +77,12 @@ class LeetCodeClient:
             statement_html=content,
             method_name=meta["name"],
             python_stub=stub,
-            testcases=build_testcases(
-                q["exampleTestcases"], len(meta["params"]), parse_outputs(content)
-            ),
+            testcases=build_testcases(q["exampleTestcases"], param_kinds, return_kind, parse_outputs(content)),
             any_order="in any order" in content,
             tolerance=parse_tolerance(content),
+            param_kinds=param_kinds,
+            return_kind=return_kind,
+            table_setup=table_setup,
         )
 
     def _request(self, url: str, body: dict | None = None) -> Any:
@@ -77,5 +91,13 @@ class LeetCodeClient:
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
                 return json.load(resp)
-        except (OSError, ValueError) as e:
+        except (OSError, ValueError, http.client.HTTPException) as e:  # IncompleteRead is not an OSError
             raise LeetCodeError(f"request to {url} failed: {e}") from e
+
+
+def _kind(type_name: str) -> str:
+    if type_name == "ListNode":
+        return "linked_list"
+    if type_name == "TreeNode":
+        raise LeetCodeError("TreeNode problems are not supported yet")
+    return "json"

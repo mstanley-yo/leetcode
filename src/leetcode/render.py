@@ -1,6 +1,7 @@
 import html
 import re
 
+from leetcode.linked_list import LIST_NODE_SOURCE
 from leetcode.problem import Problem
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -20,26 +21,27 @@ def _stub(stub: str) -> str:
 
 
 def render_problem(problem: Problem) -> str:
-    """Render the generated solution file. Keep it importable with no side effects."""
+    """Render the generated solution file. Importable with no side effects."""
     doc = f"{problem.number}. {problem.title}\nURL: https://leetcode.com/problems/{problem.slug}/\n\n"
     doc += _statement_text(problem.statement_html)
     doc = doc.replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
 
     cases = "\n".join(f"    ({tuple(c.args)!r}, {c.expected!r})," for c in problem.testcases)
-    return "\n".join(
-        [
-            "from typing import *",
-            "",
-            f'"""\n{doc}\n"""',
-            "",
-            _stub(problem.python_stub),
-            "",
-            f"METHOD = {problem.method_name!r}",
-            f"ANY_ORDER = {problem.any_order!r}",
-            f"TOLERANCE = {problem.tolerance!r}",
-            "TESTCASES = [",
-            cases,
-            "]",
-            "",
-        ]
-    )
+    parts = ["from typing import *", "", f'"""\n{doc}\n"""', ""]
+    if "linked_list" in problem.param_kinds or problem.return_kind == "linked_list":
+        parts += [LIST_NODE_SOURCE]
+    parts += [
+        _stub(problem.python_stub),
+        "",
+        f"METHOD = {problem.method_name!r}",
+        f"PARAM_KINDS = {problem.param_kinds!r}",
+        f"RETURN_KIND = {problem.return_kind!r}",
+        f"TABLE_SETUP = {list(problem.table_setup)!r}",
+        f"ANY_ORDER = {problem.any_order!r}",
+        f"TOLERANCE = {problem.tolerance!r}",
+        "TESTCASES = [",
+        cases,
+        "]",
+        "",
+    ]
+    return "\n".join(parts)

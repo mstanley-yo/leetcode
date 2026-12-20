@@ -2,3 +2,6 @@ __pycache__/
 [0-9]*-*.py
 *.egg-info/
 .venv/
+
+/problems/
+/lc.toml

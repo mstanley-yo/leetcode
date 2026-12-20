@@ -21,6 +21,9 @@ class Runner:
             "path": str(solution.path),
             "method": solution.method_name,
             "cases": [list(c.args) for c in cases],
+            "param_kinds": list(solution.param_kinds),
+            "return_kind": solution.return_kind,
+            "table_setup": list(solution.table_setup),
         }
         try:
             proc = subprocess.run(

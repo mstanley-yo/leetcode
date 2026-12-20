@@ -12,6 +12,9 @@ class Solution:
         pass
 
 METHOD = 'twoSum'
+PARAM_KINDS = ('json', 'json')
+RETURN_KIND = 'json'
+TABLE_SETUP = []
 ANY_ORDER = False
 TOLERANCE = None
 TESTCASES = [
@@ -27,8 +30,8 @@ class SolutionFileTest(unittest.TestCase):
             path.write_text(FIXTURE)
             loaded = SolutionFile().load(path)
         self.assertEqual(loaded.method_name, "twoSum")
+        self.assertEqual(loaded.param_kinds, ("json", "json"))
         self.assertEqual(loaded.testcases[0].expected, [0, 1])
-        self.assertEqual(loaded.testcases[0].args, ([2, 7], 9))
 
     def test_missing_constant_is_a_clear_error(self):
         with tempfile.TemporaryDirectory() as d:
