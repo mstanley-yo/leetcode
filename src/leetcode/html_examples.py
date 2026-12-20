@@ -6,8 +6,8 @@ from leetcode.errors import LeetCodeError
 from leetcode.grid_table import parse_grid
 from leetcode.test_case import TestCase
 
-# Output text ends at the closing </pre> (grid tables) or </p> (inline values).
-_OUTPUT_RE = re.compile(r"<strong>Output:</strong>(.*?)(?:</pre>|</p>)", re.S)
+# Output text ends at </pre>, </p>, or the next <strong> ("Explanation:" can share a <pre> block).
+_OUTPUT_RE = re.compile(r"<strong>Output:</strong>(.*?)(?:</pre>|</p>|<strong>)", re.S)
 _TAG_RE = re.compile(r"<[^>]+>")
 _TOLERANCE_RE = re.compile(r"within 10\^?-(\d+)")
 

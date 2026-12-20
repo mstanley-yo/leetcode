@@ -42,6 +42,10 @@ class HtmlExamplesTest(unittest.TestCase):
     def test_inline_outputs_in_order(self):
         self.assertEqual(parse_outputs(TWO_SUM_HTML), ["[0,1]", "[1,2]"])
 
+    def test_explanation_in_same_pre_is_not_part_of_output(self):
+        html = "<pre>\n<strong>Output:</strong> [7,0,8]\n<strong>Explanation:</strong> 342 + 465 = 807.\n</pre>"
+        self.assertEqual(parse_outputs(html), ["[7,0,8]"])
+
     def test_grid_outputs_are_captured_whole(self):
         outputs = parse_outputs(SECOND_HIGHEST_HTML)
         self.assertEqual(len(outputs), 2)
