@@ -1,4 +1,4 @@
-Status: ready for implementation (all questions resolved).
+Status: implemented 2026-12-20 on develop; not merged, not deployed.
 
 # LeetCode CLI: fetch and check solutions
 
