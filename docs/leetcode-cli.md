@@ -25,7 +25,7 @@ Reference case (verified against leetcode.com on 2026-12-20):
 ## Requirement
 
 1. `lc fetch <number>`: resolve the number to a slug, fetch the problem, and write
-   `src/leetcode/problems/q<number>_<title_slug_snake>.py`, e.g. `src/leetcode/problems/q1_two_sum.py`.
+   `~/leetcode/problems/q<number>_<title_slug_snake>.py`, e.g. `src/leetcode/problems/q1_two_sum.py`.
    If the file already exists, print its path and do not overwrite it.
 2. The generated file contains: the problem statement as a module docstring, the Solution stub from the
    Python3 snippet, and a `TESTCASES` literal with the example inputs and expected outputs. It must be
@@ -189,6 +189,10 @@ Local developer tool only. Nothing is deployed.
 No migrations, no data, no cron.
 
 ## Deviations (found during implementation)
+
+- Output directory changed after implementation: generated files go to `~/leetcode/problems/` (the
+  `PROBLEMS_DIR` constant in `repository.py`), not `src/leetcode/problems/`. The `.gitignore` rule for
+  the old path was removed. The files are outside the repo, so nothing needs ignoring.
 
 - `build_testcases(example_testcases, param_count, outputs)` takes the param count too: the number of
   lines per example is the parameter count, which the doc did not say.

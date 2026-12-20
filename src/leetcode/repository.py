@@ -4,7 +4,7 @@ from pathlib import Path
 
 from leetcode.problem import Problem
 
-PROBLEMS_DIR = Path(__file__).resolve().parent / "problems"
+PROBLEMS_DIR = Path.home() / "leetcode" / "problems"
 
 
 class ProblemRepository:
