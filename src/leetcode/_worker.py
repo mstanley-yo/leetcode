@@ -23,7 +23,8 @@ def main() -> None:
         spec = importlib.util.spec_from_file_location("solution", payload["path"])
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        getattr(module.Solution, payload["method"])  # fail early if the method is missing
+        owner = getattr(module, "Solution", None)  # pandas stubs are a bare top-level function
+        getattr(owner or module, payload["method"])  # fail early if the method is missing
         frames = None
         if "tables" in payload["param_kinds"]:
             from leetcode.pandas_convert import setup_frames
@@ -63,7 +64,8 @@ def main() -> None:
     for index, args in enumerate(payload["cases"]):
         try:
             # Fresh instance per case, as on the website.
-            actual = getattr(module.Solution(), payload["method"])(*convert_args(args))
+            fn = getattr(owner(), payload["method"]) if owner else getattr(module, payload["method"])
+            actual = fn(*convert_args(args))
             results.append({"index": index, "actual": convert_return(actual)})
         except Exception as e:
             results.append({"index": index, "error": f"{type(e).__name__}: {e}"})
