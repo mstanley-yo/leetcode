@@ -14,6 +14,8 @@ REQUIRED = (
     "TOLERANCE",
     "TESTCASES",
 )
+# Added after the first release; older generated files lack them and mean a plain function.
+OPTIONAL = {"CALL_MODE": "function", "CLASS_NAME": None}
 
 
 class SolutionFile:
@@ -31,7 +33,7 @@ class SolutionFile:
                 isinstance(node, ast.Assign)
                 and len(node.targets) == 1
                 and isinstance(node.targets[0], ast.Name)
-                and node.targets[0].id in REQUIRED
+                and node.targets[0].id in REQUIRED + tuple(OPTIONAL)
             ):
                 values[node.targets[0].id] = ast.literal_eval(node.value)
 
@@ -51,4 +53,6 @@ class SolutionFile:
             param_kinds=tuple(values["PARAM_KINDS"]),
             return_kind=values["RETURN_KIND"],
             table_setup=tuple(values["TABLE_SETUP"]),
+            call_mode=values.get("CALL_MODE", OPTIONAL["CALL_MODE"]),
+            class_name=values.get("CLASS_NAME", OPTIONAL["CLASS_NAME"]),
         )

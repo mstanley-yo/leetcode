@@ -68,6 +68,16 @@ class HtmlExamplesTest(unittest.TestCase):
         self.assertEqual(cases[0].args, ({"headers": {"E": ["id", "salary"]}, "rows": {"E": [[1, 100], [2, 200]]}},))
         self.assertEqual(cases[1].expected, [{"SecondHighestSalary": None}])
 
+    def test_design_output_without_colon(self):
+        html = '<strong>Output</strong>\n[null, &quot;kimchi&quot;]\n\n<strong>Explanation</strong>\nx'
+        self.assertEqual(parse_outputs(html), ['[null, "kimchi"]'])
+
+    def test_build_testcases_operations_two_lines_per_example(self):
+        text = '["LRUCache","get"]\n[[2],[1]]\n["LRUCache","get"]\n[[1],[2]]'
+        cases = build_testcases(text, ("operations",), "json", ["[null,-1]", "[null,-1]"])
+        self.assertEqual(cases[0].args, (["LRUCache", "get"], [[2], [1]]))
+        self.assertEqual(cases[1].expected, [None, -1])
+
     def test_build_testcases_rejects_count_mismatch(self):
         with self.assertRaises(LeetCodeError):
             build_testcases("[2,7,11,15]\n9", ("json", "json"), "json", ["[0,1]", "[1,2]"])

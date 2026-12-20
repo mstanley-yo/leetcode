@@ -92,5 +92,61 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual([r.passed for r in results], [True, True])
 
 
+class DesignAndTreeTest(unittest.TestCase):
+    COUNTER = """
+class Counter:
+    def __init__(self, start):
+        self.n = start
+    def add(self, k):
+        self.n += k
+    def get(self):
+        return self.n
+
+class Solution:
+    pass
+"""
+    TREE = """
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+class Solution:
+    def first(self, root):
+        return root.val
+"""
+
+    def run_loaded(self, source, cases, **kw):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "sol.py"
+            path.write_text(source)
+            solution = LoadedSolution(
+                path=path,
+                method_name=kw.pop("method_name", "first"),
+                testcases=tuple(TestCase(args=a, expected=e) for a, e in cases),
+                any_order=False,
+                tolerance=None,
+                param_kinds=kw.pop("param_kinds", ("json",)),
+                return_kind=kw.pop("return_kind", "json"),
+                table_setup=(),
+                call_mode=kw.pop("call_mode", "function"),
+                class_name=kw.pop("class_name", None),
+            )
+            return Runner().run(solution)
+
+    def test_class_mode_replays_operations(self):
+        results = self.run_loaded(
+            self.COUNTER,
+            [((["Counter", "add", "get"], [[1], [5], []]), [None, None, 6])],
+            call_mode="class", class_name="Counter", param_kinds=("operations",),
+        )
+        self.assertTrue(results[0].passed)
+
+    def test_tree_input_is_built(self):
+        results = self.run_loaded(self.TREE, [(([1, None, 2],), 1)], param_kinds=("tree",))
+        self.assertTrue(results[0].passed)
+
+
 if __name__ == "__main__":
     unittest.main()

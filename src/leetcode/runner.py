@@ -24,6 +24,8 @@ class Runner:
             "param_kinds": list(solution.param_kinds),
             "return_kind": solution.return_kind,
             "table_setup": list(solution.table_setup),
+            "call_mode": solution.call_mode,
+            "class_name": solution.class_name,
         }
         try:
             proc = subprocess.run(

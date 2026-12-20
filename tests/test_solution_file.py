@@ -33,6 +33,13 @@ class SolutionFileTest(unittest.TestCase):
         self.assertEqual(loaded.param_kinds, ("json", "json"))
         self.assertEqual(loaded.testcases[0].expected, [0, 1])
 
+    def test_old_files_default_to_function_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "q1_two_sum.py"
+            path.write_text(FIXTURE)
+            loaded = SolutionFile().load(path)
+        self.assertEqual((loaded.call_mode, loaded.class_name), ("function", None))
+
     def test_missing_constant_is_a_clear_error(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "bad.py"
