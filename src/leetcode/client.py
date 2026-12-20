@@ -1,11 +1,14 @@
 import http.client
 import json
+import ssl
+import urllib.error
 import urllib.request
 from typing import Any
 
 from leetcode.errors import LeetCodeError
 from leetcode.html_examples import build_testcases, parse_outputs, parse_tolerance
 from leetcode.problem import Problem
+from leetcode.retry import retry
 
 PROBLEMS_LIST_URL = "https://leetcode.com/api/problems/all/"
 GRAPHQL_URL = "https://leetcode.com/graphql/"
@@ -86,13 +89,28 @@ class LeetCodeClient:
         )
 
     def _request(self, url: str, body: dict | None = None) -> Any:
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, headers=HEADERS)
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
-                return json.load(resp)
+            return _fetch_json(url, body)
         except (OSError, ValueError, http.client.HTTPException) as e:  # IncompleteRead is not an OSError
             raise LeetCodeError(f"request to {url} failed: {e}") from e
+
+
+@retry(attempts=3, base_delay=1.0, should_retry=lambda e: _is_transient(e))
+def _fetch_json(url: str, body: dict | None) -> Any:
+    """One HTTP call. Read inside the retried call, so a truncated body is retried too."""
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=TIMEOUT_SECONDS) as resp:
+        return json.load(resp)
+
+
+def _is_transient(e: Exception) -> bool:
+    """Timeouts, dropped or truncated connections, 429 and 5xx. Not 403/404, bad JSON, or TLS errors."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code == 429 or e.code >= 500
+    if isinstance(e, urllib.error.URLError) and isinstance(e.reason, ssl.SSLError):
+        return False
+    return isinstance(e, (urllib.error.URLError, http.client.HTTPException, TimeoutError))
 
 
 def _kind(type_name: str) -> str:
