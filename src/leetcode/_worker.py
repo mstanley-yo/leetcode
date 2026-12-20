@@ -17,14 +17,19 @@ def main() -> None:
     sys.stdout = sys.stderr  # user print() goes to stderr, not into the reply
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+    from leetcode.graph import build_graph, to_adjacency
     from leetcode.linked_list import build, to_values
+    from leetcode.operations import replay
+    from leetcode.tree import build_tree, to_levels
 
+    is_class = payload["call_mode"] == "class"
     try:
         spec = importlib.util.spec_from_file_location("solution", payload["path"])
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         owner = getattr(module, "Solution", None)  # pandas stubs are a bare top-level function
-        getattr(owner or module, payload["method"])  # fail early if the method is missing
+        if not is_class:
+            getattr(owner or module, payload["method"])  # fail early if the method is missing
         frames = None
         if "tables" in payload["param_kinds"]:
             from leetcode.pandas_convert import setup_frames
@@ -43,6 +48,10 @@ def main() -> None:
         for value, kind in zip(args, payload["param_kinds"]):
             if kind == "linked_list":
                 out.append(build(value, module.ListNode))
+            elif kind == "tree":
+                out.append(build_tree(value, module.TreeNode))
+            elif kind == "graph":
+                out.append(build_graph(value, module.Node))
             elif kind == "tables":
                 from leetcode.pandas_convert import build_tables
 
@@ -52,9 +61,14 @@ def main() -> None:
         return out
 
     def convert_return(value):
-        if payload["return_kind"] == "linked_list":
+        kind = payload["return_kind"]
+        if kind == "linked_list":
             return to_values(value)
-        if payload["return_kind"] == "table":
+        if kind == "tree":
+            return to_levels(value)
+        if kind == "graph":
+            return to_adjacency(value)
+        if kind == "table":
             from leetcode.pandas_convert import canonical
 
             return canonical(value)
@@ -63,10 +77,14 @@ def main() -> None:
     results = []
     for index, args in enumerate(payload["cases"]):
         try:
-            # Fresh instance per case, as on the website.
-            fn = getattr(owner(), payload["method"]) if owner else getattr(module, payload["method"])
-            actual = fn(*convert_args(args))
-            results.append({"index": index, "actual": convert_return(actual)})
+            if is_class:
+                names, arg_lists = args
+                actual = replay(getattr(module, payload["class_name"]), names, arg_lists)
+            else:
+                # Fresh instance per case, as on the website.
+                fn = getattr(owner(), payload["method"]) if owner else getattr(module, payload["method"])
+                actual = convert_return(fn(*convert_args(args)))
+            results.append({"index": index, "actual": actual})
         except Exception as e:
             results.append({"index": index, "error": f"{type(e).__name__}: {e}"})
     print(json.dumps({"results": results}, default=repr), file=reply)

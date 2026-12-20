@@ -2,6 +2,8 @@ import html
 import re
 
 from leetcode.linked_list import LIST_NODE_SOURCE
+from leetcode.graph import GRAPH_NODE_SOURCE
+from leetcode.tree import TREE_NODE_SOURCE
 from leetcode.problem import Problem
 
 _TAG_RE = re.compile(r"<[^>]+>")
@@ -30,6 +32,10 @@ def render_problem(problem: Problem) -> str:
     parts = ["from typing import *", "", f'"""\n{doc}\n"""', ""]
     if "linked_list" in problem.param_kinds or problem.return_kind == "linked_list":
         parts += [LIST_NODE_SOURCE]
+    if "tree" in problem.param_kinds or problem.return_kind == "tree":
+        parts += [TREE_NODE_SOURCE]
+    if "graph" in problem.param_kinds or problem.return_kind == "graph":
+        parts += [GRAPH_NODE_SOURCE]
     parts += [
         _stub(problem.python_stub),
         "",
@@ -37,6 +43,8 @@ def render_problem(problem: Problem) -> str:
         f"PARAM_KINDS = {problem.param_kinds!r}",
         f"RETURN_KIND = {problem.return_kind!r}",
         f"TABLE_SETUP = {list(problem.table_setup)!r}",
+        f"CALL_MODE = {problem.call_mode!r}",
+        f"CLASS_NAME = {problem.class_name!r}",
         f"ANY_ORDER = {problem.any_order!r}",
         f"TOLERANCE = {problem.tolerance!r}",
         "TESTCASES = [",

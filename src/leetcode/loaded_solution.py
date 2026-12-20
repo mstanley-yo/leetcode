@@ -14,3 +14,5 @@ class LoadedSolution:
     param_kinds: tuple[str, ...]
     return_kind: str
     table_setup: tuple[str, ...]
+    call_mode: str = "function"
+    class_name: str | None = None

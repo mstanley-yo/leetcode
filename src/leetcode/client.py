@@ -52,23 +52,29 @@ class LeetCodeClient:
             raise LeetCodeError(f"no question data for {slug}")
 
         meta = json.loads(q["metaData"])
-        if "classname" in meta or "methods" in meta:
-            raise LeetCodeError("design-class problems are not supported yet")
+        if meta.get("shell"):
+            raise LeetCodeError("shell problems are not supported yet")
 
-        is_table = bool(meta.get("database"))
-        if is_table:
-            param_kinds, return_kind = ("tables",), "table"
+        python_stub = _snippet(q, "python3")
+        call_mode, class_name = "function", None
+        table_setup: tuple[str, ...] = ()
+        if meta.get("classname"):
+            call_mode, class_name = "class", meta["classname"]
+            param_kinds, return_kind = ("operations",), "json"
+            lang = "python3"
+        elif meta.get("database"):
             table_setup = tuple(meta.get("pythondata") or ())
             if not table_setup:
                 raise LeetCodeError(f"{slug} is a table problem with no pythondata")
+            param_kinds, return_kind = ("tables",), "table"
             lang = "pythondata"
         else:
-            param_kinds = tuple(_kind(p["type"]) for p in meta["params"])
-            return_kind = _kind(meta["return"]["type"])
-            table_setup = ()
+            node_stub = "class Node" in (python_stub or "")
+            param_kinds = tuple(_param_kind(p["type"], node_stub) for p in meta["params"])
+            return_kind = "graph" if node_stub else _kind(meta["return"]["type"])
             lang = "python3"
 
-        stub = next((s["code"] for s in q["codeSnippets"] if s["langSlug"] == lang), None)
+        stub = _snippet(q, lang)
         if stub is None:
             raise LeetCodeError(f"{slug} has no {lang} snippet")
 
@@ -78,7 +84,7 @@ class LeetCodeClient:
             title=q["title"],
             slug=q["titleSlug"],
             statement_html=content,
-            method_name=meta["name"],
+            method_name=meta.get("name", ""),
             python_stub=stub,
             testcases=build_testcases(q["exampleTestcases"], param_kinds, return_kind, parse_outputs(content)),
             any_order="in any order" in content,
@@ -86,6 +92,8 @@ class LeetCodeClient:
             param_kinds=param_kinds,
             return_kind=return_kind,
             table_setup=table_setup,
+            call_mode=call_mode,
+            class_name=class_name,
         )
 
     def _request(self, url: str, body: dict | None = None) -> Any:
@@ -113,9 +121,21 @@ def _is_transient(e: Exception) -> bool:
     return isinstance(e, (urllib.error.URLError, http.client.HTTPException, TimeoutError))
 
 
+def _snippet(q: dict, lang: str) -> str | None:
+    return next((s["code"] for s in q["codeSnippets"] if s["langSlug"] == lang), None)
+
+
 def _kind(type_name: str) -> str:
     if type_name == "ListNode":
         return "linked_list"
     if type_name == "TreeNode":
-        raise LeetCodeError("TreeNode problems are not supported yet")
+        return "tree"
     return "json"
+
+
+def _param_kind(type_name: str, node_stub: bool) -> str:
+    if node_stub:
+        if type_name == "integer[][]":
+            return "graph"
+        raise LeetCodeError("Node problems other than graph are not supported yet")
+    return _kind(type_name)
