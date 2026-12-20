@@ -14,3 +14,6 @@ class Problem:
     testcases: tuple[TestCase, ...]
     any_order: bool
     tolerance: float | None
+    param_kinds: tuple[str, ...]  # "json" | "linked_list" | "tables"
+    return_kind: str  # "json" | "linked_list" | "table"
+    table_setup: tuple[str, ...]  # pythondata statements, empty unless table problem

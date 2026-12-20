@@ -11,3 +11,6 @@ class LoadedSolution:
     testcases: tuple[TestCase, ...]
     any_order: bool
     tolerance: float | None
+    param_kinds: tuple[str, ...]
+    return_kind: str
+    table_setup: tuple[str, ...]

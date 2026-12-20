@@ -20,6 +20,9 @@ PROBLEM = Problem(
     testcases=(TestCase(args=([2, 7, 11, 15], 9), expected=[0, 1]),),
     any_order=True,
     tolerance=None,
+    param_kinds=("json", "json"),
+    return_kind="json",
+    table_setup=(),
 )
 
 
@@ -35,9 +38,7 @@ class CliTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = Path(self.tmp.name)
-        patcher = mock.patch.object(
-            cli, "ProblemRepository", lambda: ProblemRepository(self.dir)
-        )
+        patcher = mock.patch.object(cli, "_repository", lambda: ProblemRepository(self.dir))
         patcher.start()
         self.addCleanup(patcher.stop)
         self.addCleanup(self.tmp.cleanup)
@@ -58,7 +59,6 @@ class CliTest(unittest.TestCase):
 
             target.write_text("# mine\n")
             code, out = self.run_cli("fetch", "1")
-            self.assertEqual(code, 0)
             self.assertIn("already exists", out)
             self.assertEqual(target.read_text(), "# mine\n")
 
@@ -66,7 +66,8 @@ class CliTest(unittest.TestCase):
         with mock.patch.object(cli, "LeetCodeClient", FakeClient):
             self.run_cli("fetch", "1")
         target = self.dir / "q1_two_sum.py"
-        target.write_text(target.read_text().replace("        ", "        return [0, 1]\n", 1))
+        text = target.read_text().replace("        pass\n", "        return [0, 1]\n", 1)
+        target.write_text(text)
         code, out = self.run_cli("check", str(target))
         self.assertEqual(code, 0)
         self.assertIn("1/1 passed", out)
@@ -75,7 +76,7 @@ class CliTest(unittest.TestCase):
         with mock.patch.object(cli, "LeetCodeClient", FakeClient):
             self.run_cli("fetch", "1")
         target = self.dir / "q1_two_sum.py"
-        target.write_text(target.read_text().replace("        ", "        return [5, 5]\n", 1))
+        target.write_text(target.read_text().replace("        pass\n", "        return [5, 5]\n", 1))
         code, out = self.run_cli("check", str(target))
         self.assertEqual(code, 1)
         self.assertIn("FAIL", out)

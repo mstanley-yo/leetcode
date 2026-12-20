@@ -6,8 +6,8 @@ from leetcode.render import render_problem
 from leetcode.test_case import TestCase
 
 
-def make_problem(stub: str) -> Problem:
-    return Problem(
+def make_problem(stub: str, **overrides) -> Problem:
+    base = dict(
         number=1,
         title="Two Sum",
         slug="two-sum",
@@ -17,25 +17,43 @@ def make_problem(stub: str) -> Problem:
         testcases=(TestCase(args=([2, 7], 9), expected=[0, 1]),),
         any_order=True,
         tolerance=None,
+        param_kinds=("json", "json"),
+        return_kind="json",
+        table_setup=(),
     )
+    base.update(overrides)
+    return Problem(**base)
+
+
+def constants(text: str) -> dict:
+    return {
+        n.targets[0].id: ast.literal_eval(n.value)
+        for n in ast.parse(text).body
+        if isinstance(n, ast.Assign)
+    }
 
 
 class RenderTest(unittest.TestCase):
-    def test_round_trips_testcases_and_is_valid_python(self):
+    def test_round_trips_constants(self):
         text = render_problem(make_problem("class Solution:\n    def twoSum(self, nums, target):\n        "))
-        tree = ast.parse(text)
-        constants = {
-            n.targets[0].id: ast.literal_eval(n.value)
-            for n in tree.body
-            if isinstance(n, ast.Assign)
-        }
-        self.assertEqual(constants["TESTCASES"], [(([2, 7], 9), [0, 1])])
-        self.assertEqual(constants["METHOD"], "twoSum")
-        self.assertTrue(constants["ANY_ORDER"])
+        c = constants(text)
+        self.assertEqual(c["TESTCASES"], [(([2, 7], 9), [0, 1])])
+        self.assertEqual(c["METHOD"], "twoSum")
+        self.assertEqual(c["PARAM_KINDS"], ("json", "json"))
+        self.assertTrue(c["ANY_ORDER"])
 
     def test_stub_ending_in_colon_gets_a_body(self):
-        text = render_problem(make_problem("class Solution:\n    def f(self):"))
-        ast.parse(text)  # would raise SyntaxError without the appended pass
+        ast.parse(render_problem(make_problem("class Solution:\n    def f(self):")))
+
+    def test_linked_list_problem_defines_listnode_before_solution(self):
+        text = render_problem(make_problem(
+            "class Solution:\n    def addTwoNumbers(self, l1: ListNode | None, l2: ListNode | None) -> ListNode | None:\n        ",
+            param_kinds=("linked_list", "linked_list"),
+            return_kind="linked_list",
+        ))
+        tree = ast.parse(text)
+        names = [n.name for n in tree.body if isinstance(n, ast.ClassDef)]
+        self.assertEqual(names, ["ListNode", "Solution"])
 
 
 if __name__ == "__main__":

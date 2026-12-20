@@ -4,13 +4,11 @@ from pathlib import Path
 
 from leetcode.problem import Problem
 
-PROBLEMS_DIR = Path.home() / "leetcode" / "problems"
-
 
 class ProblemRepository:
     """Where generated solution files live, and how they are named."""
 
-    def __init__(self, directory: Path = PROBLEMS_DIR):
+    def __init__(self, directory: Path):
         self.directory = directory
 
     def file_name(self, problem: Problem) -> str:

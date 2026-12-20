@@ -3,9 +3,11 @@ import json
 import re
 
 from leetcode.errors import LeetCodeError
+from leetcode.grid_table import parse_grid
 from leetcode.test_case import TestCase
 
-_OUTPUT_RE = re.compile(r"<strong>Output:</strong>(.*?)(?:</p>|</pre>|\n|<strong>)", re.S)
+# Output text ends at </pre>, </p>, or the next <strong> ("Explanation:" can share a <pre> block).
+_OUTPUT_RE = re.compile(r"<strong>Output:</strong>(.*?)(?:</pre>|</p>|<strong>)", re.S)
 _TAG_RE = re.compile(r"<[^>]+>")
 _TOLERANCE_RE = re.compile(r"within 10\^?-(\d+)")
 
@@ -15,7 +17,7 @@ def _text(fragment: str) -> str:
 
 
 def parse_outputs(statement_html: str) -> list[str]:
-    """Return the raw 'Output:' values of each example, in statement order."""
+    """Return the text of each example's 'Output:' block, in statement order."""
     return [_text(m) for m in _OUTPUT_RE.findall(statement_html)]
 
 
@@ -26,24 +28,34 @@ def parse_tolerance(statement_html: str) -> float | None:
 
 
 def build_testcases(
-    example_testcases: str, param_count: int, outputs: list[str]
+    example_testcases: str,
+    param_kinds: tuple[str, ...],
+    return_kind: str,
+    outputs: list[str],
 ) -> tuple[TestCase, ...]:
-    """Pair LeetCode's exampleTestcases (one JSON value per param per example) with expected outputs."""
+    """Pair exampleTestcases with expected outputs, decoding each by kind.
+
+    One line per example. For "tables" the line is one JSON object (all tables); otherwise it has one
+    JSON value per parameter, one line each.
+    """
     lines = [line for line in example_testcases.splitlines() if line.strip()]
-    if param_count == 0 or len(lines) % param_count:
+    per_example = 1 if param_kinds == ("tables",) else len(param_kinds)
+    if per_example == 0 or len(lines) % per_example:
         raise LeetCodeError("exampleTestcases does not match the parameter count")
-    cases = []
-    for i in range(0, len(lines), param_count):
-        args = tuple(json.loads(line) for line in lines[i : i + param_count])
-        cases.append(args)
-    if len(cases) != len(outputs):
-        raise LeetCodeError(
-            f"found {len(cases)} example inputs but {len(outputs)} Output: lines"
-        )
+    inputs = []
     try:
-        return tuple(
-            TestCase(args=args, expected=json.loads(out))
-            for args, out in zip(cases, outputs)
-        )
+        for i in range(0, len(lines), per_example):
+            inputs.append(tuple(json.loads(line) for line in lines[i : i + per_example]))
     except ValueError as e:
-        raise LeetCodeError(f"cannot decode expected output: {e}") from e
+        raise LeetCodeError(f"cannot decode example input: {e}") from e
+    if len(inputs) != len(outputs):
+        raise LeetCodeError(f"found {len(inputs)} example inputs but {len(outputs)} Output blocks")
+
+    cases = []
+    for args, out in zip(inputs, outputs):
+        try:
+            expected = parse_grid(out) if return_kind == "table" else json.loads(out)
+        except ValueError as e:
+            raise LeetCodeError(f"cannot decode expected output {out!r}: {e}") from e
+        cases.append(TestCase(args=args, expected=expected))
+    return tuple(cases)

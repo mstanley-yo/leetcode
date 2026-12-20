@@ -7,6 +7,7 @@ from leetcode.errors import LeetCodeError
 from leetcode.render import render_problem
 from leetcode.repository import ProblemRepository
 from leetcode.runner import Runner
+from leetcode.settings import Settings
 from leetcode.solution_file import SolutionFile
 
 
@@ -14,7 +15,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="lc", description="Fetch and check LeetCode solutions")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    fetch = sub.add_parser("fetch", help="fetch a problem into src/leetcode/problems/")
+    fetch = sub.add_parser("fetch", help="fetch a problem into the problems directory")
     fetch.add_argument("number", type=int, help="LeetCode problem number")
 
     check = sub.add_parser("check", help="run the example cases of a problem")
@@ -32,8 +33,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
 
+def _repository() -> ProblemRepository:
+    return ProblemRepository(Settings.load().problems_dir)
+
+
 def _fetch(number: int) -> int:
-    repo = ProblemRepository()
+    repo = _repository()
     if existing := repo.find(number):
         print(f"already exists: {existing}")
         return 0
@@ -47,7 +52,7 @@ def _fetch(number: int) -> int:
 
 def _check(target: str) -> int:
     if target.isdigit():
-        path = ProblemRepository().find(int(target))
+        path = _repository().find(int(target))
         if path is None:
             raise LeetCodeError(f"no file for problem {target}; run `lc fetch {target}` first")
     else:

@@ -5,7 +5,15 @@ from leetcode.errors import LeetCodeError
 from leetcode.loaded_solution import LoadedSolution
 from leetcode.test_case import TestCase
 
-REQUIRED = ("METHOD", "ANY_ORDER", "TOLERANCE", "TESTCASES")
+REQUIRED = (
+    "METHOD",
+    "PARAM_KINDS",
+    "RETURN_KIND",
+    "TABLE_SETUP",
+    "ANY_ORDER",
+    "TOLERANCE",
+    "TESTCASES",
+)
 
 
 class SolutionFile:
@@ -40,4 +48,7 @@ class SolutionFile:
             ),
             any_order=values["ANY_ORDER"],
             tolerance=values["TOLERANCE"],
+            param_kinds=tuple(values["PARAM_KINDS"]),
+            return_kind=values["RETURN_KIND"],
+            table_setup=tuple(values["TABLE_SETUP"]),
         )
