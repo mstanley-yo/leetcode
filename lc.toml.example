@@ -1,0 +1,4 @@
+# Copy to lc.toml to override the defaults. lc.toml is gitignored.
+[problems]
+# Relative paths resolve against the repo root. "~/..." and absolute paths are allowed.
+dir = "problems"
