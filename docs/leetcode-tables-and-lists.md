@@ -1,4 +1,4 @@
-Status: ready for implementation (all questions resolved).
+Status: implemented 2026-12-20 on develop; not merged, not deployed.
 
 # LeetCode CLI: pandas/SQL table problems, linked-list problems, configurable problems dir
 
@@ -232,6 +232,35 @@ No migrations, no data, no cron.
 | pdtools pipe-table parser | dropped | LeetCode serves only grid tables (verified); the unused path would be untested. |
 | `problems/` in git | gitignored | Same choice as for the old src path; solutions stay local and `lc fetch` regenerates stubs. |
 | `lc.toml` unknown keys | error | Typos fail loudly instead of silently using the default. |
+
+## Deviations (found during implementation)
+
+- Table problems use a single parameter kind, `PARAM_KINDS = ('tables',)`: each example's input is one
+  object with all tables, and the worker expands it into one positional DataFrame per `TABLE_SETUP` statement.
+  The design had one kind per table; the single kind matches how LeetCode sends the data.
+- `build_testcases(example_testcases, param_kinds, return_kind, outputs)`: the design had a different
+  argument list. The return kind is needed to choose between the grid parser and JSON.
+- Pandas stubs are a top-level function, not a `Solution` method. The worker calls the top-level function
+  when the module has no `Solution` class.
+- Null: the statements write SQL NULL as `null` or `Null`, so the grid parser accepts both, case-insensitively.
+  Known ceiling: a literal string `null` in a table would be read as NULL.
+- The output block ends at the next `<strong>`. Add Two Numbers puts `Explanation:` in the same `<pre>` as
+  the output, and the design missed that.
+- `client.py` wraps `http.client.HTTPException` (a truncated response raised `IncompleteRead` on the
+  problem-list download). This is not an `OSError`.
+- A table solution that returns None fails as `ERROR AttributeError: 'NoneType' object has no attribute 'to_dict'`.
+  This is correct but not a friendly message. Ceiling: it is not special-cased.
+- Commit history: the fixes `0e5de0d`, `a0bd690`, `c7f16c8` were committed by `-a` while the new modules
+  were still untracked, so those intermediate commits do not import on their own. The feature commit
+  `8effa7e` adds the new modules. Not rewritten, since nothing is pushed.
+
+## Verification (live, against leetcode.com)
+
+- Fetched 2 Add Two Numbers, 206 Reverse Linked List, 175 Combine Two Tables, 176 Second Highest Salary,
+  595 Big Countries. Hand-written correct solutions in `/tmp/lc-scratch` (outside the repo) pass all cases:
+  3/3, 3/3, 1/1, 2/2, 1/1.
+- Without pandas installed, a table problem reports one `ERROR` line with the install hint and exit 1.
+- `lc.toml` with `dir = "/tmp/..."` redirects `fetch`. An unknown key gives an error naming the key.
 
 ## Open questions
 
